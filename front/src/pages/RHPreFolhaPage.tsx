@@ -349,6 +349,9 @@ const RHPreFolhaPage: React.FC = () => {
                   <FormulaLine label="Horas trabalhadas" value={fmtHoras(drawer.horas_trabalhadas)} />
                   <FormulaLine label="Horas extras"      value={`+${fmtHoras(drawer.horas_extras)}`} color="#34d399" />
                   <FormulaLine label="Faltas"            value={fmtHoras(drawer.horas_falta)} negative={drawer.horas_falta > 0} />
+                  {(drawer.horas_avulsas ?? 0) > 0 && (
+                    <FormulaLine label="Horas avulsas (horista)" value={fmtHoras(drawer.horas_avulsas ?? 0)} color="#a78bfa" />
+                  )}
                   <FormulaLine
                     label="Banco de horas"
                     value={`${drawer.banco_horas >= 0 ? '+' : ''}${fmtHoras(drawer.banco_horas)}`}

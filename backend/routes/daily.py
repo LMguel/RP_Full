@@ -35,6 +35,7 @@ def _tem_registros_proximos(records, limite_min=10):
             except Exception:
                 pass
     return False
+from services.horas_avulsas import separa_horas_avulsas, separar_horas_avulsas
 from services.declaracao import abono_minutos, credito_abono, declaracoes_ativas, intervalo_declaracao, reduzir_ocorrencias
 from services.calculation_engine import (
     calculate_worked_minutes as eng_worked,
@@ -415,6 +416,7 @@ def get_daily_summaries():
                             'intervalo_padrao_minutos': intervalo_padrao,
                             'intervalo_automatico': emp.get('intervalo_automatico'),
                             'early_entry_overtime': emp.get('early_entry_overtime'),
+                            'separar_horas_avulsas': emp.get('separar_horas_avulsas', False),
                         }
                         employee_data[eid.lower()] = entry
                     print(f"[DEBUG] Dados de funcionários carregados: {len(employee_data)}")
@@ -618,6 +620,18 @@ def get_daily_summaries():
             declaracoes_dia = declaracoes_ativas(records)
             abono_total_min = abono_minutos(records)
 
+            # Horas avulsas (horista) fora da jornada fixa: saem do cálculo da jornada
+            # e são informadas à parte (ver services/horas_avulsas.py).
+            horas_avulsas_dia, horas_avulsas_min = [], 0
+            if not variavel and scheduled_start and scheduled_end and separa_horas_avulsas(emp_info):
+                records, horas_avulsas_dia, horas_avulsas_min = separar_horas_avulsas(
+                    records, scheduled_start, scheduled_end,
+                )
+                if horas_avulsas_dia:
+                    _ent, _sai_int, _volta_int, _sai = eng_display(records, emp_intervalo_automatico)
+                    item = {**item, 'actual_start': _ent, 'break_start': _sai_int,
+                            'break_end': _volta_int, 'actual_end': _sai}
+
             # ── Motor canônico: todos os cálculos passam por aqui ──
             worked_min, first_iso, last_iso = eng_worked(
                 records, emp_intervalo_automatico, break_duration
@@ -776,6 +790,9 @@ def get_daily_summaries():
                 'n_punches': n_punches_count,
                 'tipo_especial': None,
                 'atestado_url': None,
+                'horas_avulsas_min': horas_avulsas_min,
+                'horas_avulsas_str': minutes_to_hhmm(horas_avulsas_min) if horas_avulsas_min else '00:00',
+                'horas_avulsas': horas_avulsas_dia,
                 'abono_minutos': credito_min,
                 'abono_str': minutes_to_hhmm(credito_min) if credito_min else '00:00',
                 'declaracoes': [

@@ -16,6 +16,8 @@ from services.calculation_engine import (
     calculate_delay_minutes,
 )
 from utils.schedule_settings import resolve_interval_automatico
+from utils.schedule import get_schedule_for_date
+from services.horas_avulsas import separa_horas_avulsas, separar_horas_avulsas
 
 dynamodb       = boto3.resource('dynamodb', region_name='us-east-1')
 table_records  = dynamodb.Table('TimeRecords')
@@ -191,6 +193,8 @@ def compute_worked_data(
     dias_reg: Set[str] = set()
     abono_por_data: Dict[str, int] = {}
     horas_abonadas = Decimal('0')
+    horas_avulsas = Decimal('0')
+    emp_separa_avulsas = separa_horas_avulsas(emp_info)
 
     for dt_str, day_records in by_date.items():
         try:
@@ -203,6 +207,15 @@ def compute_worked_data(
             dias_reg.add(dt_str)
         abono_dia = abono_minutos(day_records)
         abono_por_data[dt_str] = abono_dia
+
+        # Períodos fora da jornada (horista) saem do cálculo da jornada e são somados à parte
+        if emp_separa_avulsas:
+            try:
+                ini_j, fim_j = get_schedule_for_date(emp_info, dt, cfg_empresa)
+            except Exception:
+                ini_j, fim_j = None, None
+            day_records, _, avulsos_min = separar_horas_avulsas(day_records, ini_j, fim_j)
+            horas_avulsas += Decimal(str(round(avulsos_min / 60, 4)))
 
         worked_min, first_punch, _ = calculate_worked_minutes(
             day_records, intervalo_automatico, duracao_intervalo
@@ -258,6 +271,7 @@ def compute_worked_data(
         'horas_feriado':     float(horas_feriado),
         'horas_domingo':     float(horas_domingo),
         'horas_abonadas':    float(horas_abonadas),
+        'horas_avulsas':     float(horas_avulsas),
         'atraso_minutos':    float(atraso_min),
         'banco_horas':       float(banco_horas),
         'dias_uteis':        dias_uteis,
