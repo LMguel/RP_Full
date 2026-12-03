@@ -94,6 +94,7 @@ export interface Employee {
   intervalo_padrao_minutos?: number; // intervalo de almoço em minutos (0 = sem intervalo)
   intervalo_automatico?: boolean | null; // modo do intervalo: true = automático (desconta sozinho), false = manual (exige registro). null/ausente = usa config da empresa
   early_entry_overtime?: boolean | null; // entrada antecipada conta como hora extra (null/ausente = usa config da empresa)
+  separar_horas_avulsas?: boolean; // períodos fora da jornada (horista) contados à parte do banco de horas
   carga_horaria_mensal?: number; // horas/mês, cadastro manual para banco de horas
 }
 
@@ -265,6 +266,7 @@ export interface PreFolhaItem {
   horas_feriado: number;
   horas_domingo: number;
   horas_abonadas: number;
+  horas_avulsas?: number; // horas fora da jornada (horista), à parte do banco
   atraso_minutos: number;
   banco_horas: number;
   dias_uteis: number;

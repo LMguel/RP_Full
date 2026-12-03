@@ -371,6 +371,7 @@ def calcular_pre_folha(comp: str):
             r['calculado_em']     = datetime.utcnow().isoformat()
             r['dias_uteis']       = worked.get('dias_uteis', 22)
             r['dias_trabalhados'] = worked.get('dias_trabalhados', 0)
+            r['horas_avulsas']    = worked.get('horas_avulsas', 0)  # horista fora da jornada, à parte
             return r
 
         max_w = min(30, max(1, len(employees)))

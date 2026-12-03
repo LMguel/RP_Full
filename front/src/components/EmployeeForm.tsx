@@ -195,6 +195,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
       ? employee.intervalo_automatico
       : !!companySettings?.intervalo_automatico
   );
+  const [separarHorasAvulsas, setSepararHorasAvulsas] = useState<boolean>(!!employee?.separar_horas_avulsas);
   const [usarEmpresaEntradaAntecipada, setUsarEmpresaEntradaAntecipada] = useState<boolean>(
     employee ? (employee.early_entry_overtime === undefined || employee.early_entry_overtime === null) : true
   );
@@ -268,6 +269,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
           : !!companySettings?.intervalo_automatico
       );
       setUsarEmpresaEntradaAntecipada(employee.early_entry_overtime === undefined || employee.early_entry_overtime === null);
+      setSepararHorasAvulsas(!!employee.separar_horas_avulsas);
       setEntradaAntecipadaExtra(employee.early_entry_overtime === true);
       setTipoHorario(employee.horario_entrada ? 'fixo' : 'variavel');
 
@@ -302,6 +304,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
       setIntervaloEmp('');
       setIntervaloPadrao('60');
       setIntervaloModoAutomatico(!!companySettings?.intervalo_automatico);
+      setSepararHorasAvulsas(false);
       setUsarEmpresaEntradaAntecipada(true);
       setEntradaAntecipadaExtra(false);
     }
@@ -437,6 +440,9 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
 
       // Modo do intervalo: manual (exige registro de saída/volta) ou automático (desconta sozinho).
       formDataToSend.append('intervalo_automatico', intervaloModoAutomatico ? 'true' : 'false');
+
+      // Períodos fora da jornada (ex.: manhãs como horista) contados à parte do banco.
+      formDataToSend.append('separar_horas_avulsas', separarHorasAvulsas ? 'true' : 'false');
     }
 
     // Configuração individual de jornada: entrada antecipada como hora extra.
@@ -491,6 +497,7 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
     setIntervaloPersonalizado(false);
     setIntervaloEmp('');
     setIntervaloModoAutomatico(!!companySettings?.intervalo_automatico);
+    setSepararHorasAvulsas(false);
     setUsarEmpresaEntradaAntecipada(true);
     setEntradaAntecipadaExtra(false);
     setErrors({});
@@ -936,6 +943,29 @@ const EmployeeForm: React.FC<EmployeeFormProps> = ({
                     {intervaloModoAutomatico
                       ? 'Automático: o intervalo é descontado sozinho da carga horária, sem exigir que o funcionário registre saída e volta do intervalo.'
                       : 'Manual: exige que o funcionário registre a saída e a volta do intervalo (batidas de almoço).'}
+                  </Typography>
+                </Box>
+
+                {/* Horas fora da jornada contadas à parte (horista em alguns períodos) */}
+                <Box sx={{ p: 2, borderRadius: '10px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                  <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.85)', fontWeight: 500, mb: 1 }}>
+                    Horas Fora da Jornada (Horista)
+                  </Typography>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={separarHorasAvulsas}
+                        onChange={(e) => setSepararHorasAvulsas(e.target.checked)}
+                        disabled={loading}
+                        size="small"
+                        sx={{ color: 'rgba(255, 255, 255, 0.5)', '&.Mui-checked': { color: '#8b5cf6' }, py: 0 }}
+                      />
+                    }
+                    label="Contar à parte as horas fora da jornada"
+                    sx={{ m: 0, mb: 1, '& .MuiFormControlLabel-label': { color: 'rgba(255,255,255,0.85)', fontSize: 14 } }}
+                  />
+                  <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: 13 }}>
+                    Para quem tem jornada fixa e, em alguns dias, trabalha também em outro período como horista (ex.: jornada à tarde e algumas manhãs). Os períodos batidos totalmente fora do horário da jornada não entram no banco de horas: aparecem separados como horas avulsas.
                   </Typography>
                 </Box>
 

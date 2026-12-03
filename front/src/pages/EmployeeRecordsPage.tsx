@@ -395,6 +395,10 @@ const EmployeeRecordsPage: React.FC = () => {
   const declaracoesDoDia = (iso: string): DeclaracaoDia[] =>
     (dailySummaries[iso] as { declaracoes?: DeclaracaoDia[] } | undefined)?.declaracoes ?? [];
 
+  type AvulsoDia = { inicio: string; fim: string; minutos: number };
+  const avulsasDoDia = (iso: string): AvulsoDia[] =>
+    (dailySummaries[iso] as { horas_avulsas?: AvulsoDia[] } | undefined)?.horas_avulsas ?? [];
+
   const buildCalendar = (): RegistroDia[] => {
     if (!selectedMonth) return [];
     const [year, month] = selectedMonth.split('-').map(Number);
@@ -562,6 +566,7 @@ const EmployeeRecordsPage: React.FC = () => {
     let totalMinPrevistos   = 0;
     let totalMinExtras      = 0;
     let totalMinAtrasos     = 0;
+    let totalMinAvulsas     = 0; // horas fora da jornada (horista): à parte do banco
 
     // Trabalhado = soma direta da coluna "Trabalhado" da tabela.
     // Extras/Atrasos = derivados da coluna "Banco Horas" de cada dia:
@@ -569,6 +574,7 @@ const EmployeeRecordsPage: React.FC = () => {
     Object.entries(dailySummaries).forEach(([iso, s]) => {
       if (iso >= todayISO) return; // hoje = EM_PROCESSAMENTO — não contabilizar
       if ((s as any).status === 'FERIAS') return; // folga: não conta em nada (nem trabalhado, nem previsto)
+      totalMinAvulsas += Number((s as { horas_avulsas_min?: number }).horas_avulsas_min || 0);
       totalMinTrabalhados += Number(s.horas_trabalhadas_min || 0);
       totalMinPrevistos   += Number(s.horas_previstas_min  || 0);
       const bancoDia = Number((s as any).banco_horas_dia ?? 0);
@@ -650,6 +656,8 @@ const EmployeeRecordsPage: React.FC = () => {
       extras:     toHHMM(displayExtras),
       atrasosStr: toHHMM(displayAtrasos),
       saldo:      toHHMM(saldoFinal),
+      totalMinAvulsas,
+      avulsas:    toHHMM(totalMinAvulsas),
     };
   })();
 
@@ -1212,7 +1220,11 @@ const EmployeeRecordsPage: React.FC = () => {
                   )}
                 </Typography>
               ),
-              sub: isVariableSchedule ? 'Horas registradas' : `${resumo.cumprimento}% de cumprimento`,
+              sub: isVariableSchedule
+                ? 'Horas registradas'
+                : resumo.totalMinAvulsas > 0
+                  ? <span>{resumo.cumprimento}% de cumprimento · <span style={{ color:'#a78bfa', fontWeight:700 }}>+ {resumo.avulsas} avulsas (horista)</span></span>
+                  : `${resumo.cumprimento}% de cumprimento`,
             },
             {
               icon:<WarningIcon sx={{ color: isVariableSchedule ? 'rgba(255,255,255,0.3)' : (resumo.totalMinExtras > 0 ? '#a78bfa' : 'rgba(255,255,255,0.3)'), fontSize:28 }} />,
@@ -1653,6 +1665,12 @@ const EmployeeRecordsPage: React.FC = () => {
                             {day.dia_semana}
                             {day.status === 'INCOMPLETO' && <span style={{ color:'#eab308', marginLeft:4 }}>⚠ incompleto</span>}
                           </Typography>
+                          {avulsasDoDia(day.data).map(av => (
+                            <Typography key={`av-${av.inicio}-${av.fim}`} title="Período fora da jornada: contado à parte do banco de horas"
+                              sx={{ fontSize:10, color:'#a78bfa', fontWeight:700, whiteSpace:'nowrap' }}>
+                              Horista {av.inicio}–{av.fim} · {toHHMM(av.minutos)}
+                            </Typography>
+                          ))}
                           {declaracoesDoDia(day.data).map((dc, idx, lista) => (
                             <Typography key={`${dc.inicio}-${dc.fim}`} title={dc.justificativa} sx={{ fontSize:10, color:'#f59e0b', fontWeight:700, whiteSpace:'nowrap' }}>
                               Declaração {dc.inicio}–{dc.fim}

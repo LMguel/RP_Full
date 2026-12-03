@@ -553,6 +553,11 @@ def atualizar_funcionario(payload, funcionario_id):
             else:
                 funcionario['intervalo_automatico'] = ia_val.strip().lower() == 'true'
 
+        # Horas fora da jornada contadas à parte (horista em alguns períodos)
+        sha_val = request.form.get('separar_horas_avulsas')
+        if sha_val is not None:
+            funcionario['separar_horas_avulsas'] = sha_val.strip().lower() == 'true'
+
         # Snapshot do horário vigente antes de aplicar as mudanças abaixo — usado
         # para preservar o cálculo dos dias antigos quando vigencia_modo == 'futuro'.
         horario_antigo = {
@@ -881,6 +886,7 @@ def cadastrar_funcionario(payload):
             intervalo_padrao_minutos = data.get('intervalo_padrao_minutos')
             early_entry_overtime = data.get('early_entry_overtime')
             intervalo_automatico_ind = data.get('intervalo_automatico')
+            separar_horas_avulsas_ind = data.get('separar_horas_avulsas')
 
             if not all([nome, cargo]):
                 return jsonify({"error": "Nome e cargo são obrigatórios"}), 400
@@ -913,6 +919,7 @@ def cadastrar_funcionario(payload):
             intervalo_padrao_minutos = request.form.get('intervalo_padrao_minutos')
             early_entry_overtime = request.form.get('early_entry_overtime')
             intervalo_automatico_ind = request.form.get('intervalo_automatico')
+            separar_horas_avulsas_ind = request.form.get('separar_horas_avulsas')
 
             if not all([nome, cargo, foto]):
                 return jsonify({"error": "Nome, cargo e foto são obrigatórios"}), 400
@@ -1091,6 +1098,12 @@ def cadastrar_funcionario(payload):
                 funcionario_item['intervalo_automatico'] = intervalo_automatico_ind
             elif str(intervalo_automatico_ind).strip().lower() not in ('', 'empresa'):
                 funcionario_item['intervalo_automatico'] = str(intervalo_automatico_ind).strip().lower() == 'true'
+
+        if separar_horas_avulsas_ind is not None:
+            funcionario_item['separar_horas_avulsas'] = (
+                separar_horas_avulsas_ind if isinstance(separar_horas_avulsas_ind, bool)
+                else str(separar_horas_avulsas_ind).strip().lower() == 'true'
+            )
 
         # Aplicar regras de horário por dia
         if tipo_horario == 'variavel':
@@ -2051,6 +2064,7 @@ def listar_funcionarios(payload):
                 'schedule_history': f.get('schedule_history'),
                 'pred_hora': f.get('pred_hora'),
                 'horario_variavel': f.get('horario_variavel', False),
+                'separar_horas_avulsas': f.get('separar_horas_avulsas', False),
             }
             funcionarios_list.append(funcionario_dict)
         return jsonify({'funcionarios': funcionarios_list})
