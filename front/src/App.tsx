@@ -26,6 +26,7 @@ import RHExportacoesPage from './pages/RHExportacoesPage';
 import RHSettingsPage from './pages/RHSettingsPage';
 import AuditPage from './pages/AuditPage';
 import PermissionGuard from './components/PermissionGuard';
+import AtualizacaoDisponivel from './components/AtualizacaoDisponivel';
 
 // Components
 import FirstAccessModal from './components/FirstAccessModal';
@@ -463,6 +464,7 @@ const App: React.FC = () => {
         <Router>
           <div className="App">
             <AppRoutes />
+            <AtualizacaoDisponivel />
             
             {/* Toast Notifications */}
             <Toaster

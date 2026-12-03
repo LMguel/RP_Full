@@ -27,6 +27,8 @@ export default defineConfig({
 
     VitePWA({
       registerType: 'autoUpdate',
+      // Registro feito em src/utils/swUpdate.ts (verificação periódica + recarga em momento seguro)
+      injectRegister: false,
       includeAssets: ['favicon.ico', 'logo.png', 'icon-192x192.png', 'icon-512x512.png'],
       manifest: {
         name: 'REGISTRA.PONTO',
@@ -45,6 +47,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        // Versão nova assume na hora (o recarregamento da página é controlado em swUpdate.ts)
+        skipWaiting: true,
+        clientsClaim: true,
       },
       devOptions: {
         enabled: true
